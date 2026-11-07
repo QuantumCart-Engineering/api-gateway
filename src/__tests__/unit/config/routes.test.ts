@@ -54,6 +54,39 @@ describe("config/routes", () => {
             ).toEqual(["ADMIN"]);
         });
 
+        it("restricts inventory management to admins", () => {
+            for (const path of [
+                "/api/v1/inventory",
+                "/api/v1/inventory/42",
+                "/api/v1/inventory/reserve",
+                "/api/v1/inventory/confirm",
+                "/api/v1/inventory/release"
+            ]) {
+                expect(resolveRouteRule("POST", path)).toMatchObject({
+                    service: "inventory",
+                    auth: "required",
+                    roles: ["ADMIN"],
+                    injectUserId: true
+                });
+            }
+        });
+
+        it("restricts direct payment record access to admins", () => {
+            for (const path of [
+                "/api/v1/payments",
+                "/api/v1/payments/refunds"
+            ]) {
+                for (const method of ["GET", "POST"]) {
+                    expect(resolveRouteRule(method, path)).toMatchObject({
+                        service: "payment",
+                        auth: "required",
+                        roles: ["ADMIN"],
+                        injectUserId: true
+                    });
+                }
+            }
+        });
+
         it("leaves public reads and customer routes without a role restriction", () => {
             expect(
                 resolveRouteRule("GET", "/api/v1/products")?.roles
@@ -69,7 +102,6 @@ describe("config/routes", () => {
                 "/api/v1/cart/items",
                 "/api/v1/orders",
                 "/api/v1/orders/1",
-                "/api/v1/payments",
                 "/api/v1/inventory",
                 "/api/v1/customers",
                 "/api/v1/customers/1/addresses"

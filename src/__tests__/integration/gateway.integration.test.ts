@@ -7,7 +7,7 @@ import { createApp } from "../../app";
 import {
     createTestConfig
 } from "../helpers/config";
-import { signTestToken } from "../helpers/tokens";
+import { signExpiredToken, signTestToken } from "../helpers/tokens";
 
 interface CapturedRequest {
     method?: string;
@@ -145,6 +145,68 @@ describe("gateway (integration)", () => {
         expect(upstream.requests.length).toBe(before);
     });
 
+    it("rejects a missing token on an admin-only route", async () => {
+        const app = createApp(configFor());
+
+        const before = upstream.requests.length;
+
+        const response = await request(app)
+            .post("/api/v1/products")
+            .send({
+                name: "Test Product",
+                price: 1,
+                sku: "SKU-1",
+                stockQuantity: 1,
+                categoryIds: []
+            });
+
+        expect(response.status).toBe(401);
+        expect(upstream.requests.length).toBe(before);
+    });
+
+    it("rejects a malformed bearer token before proxying", async () => {
+        const app = createApp(configFor());
+
+        const before = upstream.requests.length;
+
+        const response = await request(app)
+            .get("/api/v1/orders")
+            .set("authorization", "Bearer not-a-jwt");
+
+        expect(response.status).toBe(401);
+        expect(upstream.requests.length).toBe(before);
+    });
+
+    it("rejects an expired token before proxying", async () => {
+        const app = createApp(configFor());
+
+        const before = upstream.requests.length;
+
+        const response = await request(app)
+            .get("/api/v1/orders")
+            .set("authorization", `Bearer ${signExpiredToken()}`);
+
+        expect(response.status).toBe(401);
+        expect(upstream.requests.length).toBe(before);
+    });
+
+    it("rejects a token signed with the wrong secret", async () => {
+        const app = createApp(configFor());
+
+        const before = upstream.requests.length;
+
+        const token = signTestToken({
+            secret: "a-different-secret-that-is-not-configured"
+        });
+
+        const response = await request(app)
+            .get("/api/v1/orders")
+            .set("authorization", `Bearer ${token}`);
+
+        expect(response.status).toBe(401);
+        expect(upstream.requests.length).toBe(before);
+    });
+
     it("injects the verified x-user-id downstream", async () => {
         const app = createApp(configFor());
 
@@ -215,6 +277,87 @@ describe("gateway (integration)", () => {
         expect(response.status).toBe(200);
     });
 
+    it("rejects a customer token on admin reporting routes", async () => {
+        const app = createApp(configFor());
+
+        const before = upstream.requests.length;
+
+        const token = signTestToken({ role: "CUSTOMER" });
+
+        const response = await request(app)
+            .get("/api/v1/orders/reports/summary")
+            .set("authorization", `Bearer ${token}`);
+
+        expect(response.status).toBe(403);
+        expect(upstream.requests.length).toBe(before);
+    });
+
+    it("rejects a customer token on inventory management routes", async () => {
+        const app = createApp(configFor());
+
+        const before = upstream.requests.length;
+
+        const token = signTestToken({ role: "CUSTOMER" });
+
+        const response = await request(app)
+            .get("/api/v1/inventory/product-1")
+            .set("authorization", `Bearer ${token}`);
+
+        expect(response.status).toBe(403);
+        expect(upstream.requests.length).toBe(before);
+    });
+
+    it("allows an admin token on inventory management routes", async () => {
+        const app = createApp(configFor());
+
+        const token = signTestToken({
+            userId: "admin-user",
+            role: "ADMIN"
+        });
+
+        const response = await request(app)
+            .get("/api/v1/inventory/product-1")
+            .set("authorization", `Bearer ${token}`);
+
+        expect(response.status).toBe(200);
+        expect(
+            lastRequest(upstream.requests).headers["x-user-id"]
+        ).toBe("admin-user");
+    });
+
+    it("rejects a customer token on direct payment record access", async () => {
+        const app = createApp(configFor());
+
+        const before = upstream.requests.length;
+
+        const token = signTestToken({ role: "CUSTOMER" });
+
+        const response = await request(app)
+            .get("/api/v1/payments?orderId=another-users-order")
+            .set("authorization", `Bearer ${token}`);
+
+        expect(response.status).toBe(403);
+        expect(upstream.requests.length).toBe(before);
+    });
+
+    it("allows an admin token on direct payment record access", async () => {
+        const app = createApp(configFor());
+
+        const token = signTestToken({
+            userId: "admin-user",
+            role: "ADMIN"
+        });
+
+        const response = await request(app)
+            .get("/api/v1/payments?orderId=order-1")
+            .set("authorization", `Bearer ${token}`);
+
+        expect(response.status).toBe(200);
+        expect(
+            lastRequest(upstream.requests).headers["x-user-id"]
+        ).toBe("admin-user");
+    });
+
     it("strips a client supplied x-user-id header", async () => {
         const app = createApp(configFor());
 
@@ -236,7 +379,7 @@ describe("gateway (integration)", () => {
         const token = signTestToken();
 
         await request(app)
-            .get("/api/v1/payments")
+            .get("/api/v1/orders")
             .set("authorization", `Bearer ${token}`)
             .set("x-request-id", "trace-xyz");
 

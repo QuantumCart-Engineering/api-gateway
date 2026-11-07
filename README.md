@@ -54,7 +54,7 @@ gateway publishes an aggregated overview at `/api-docs` and `/openapi.json`.
   `JWT_SECRET` (no round trip per request).
 - Client-supplied `x-user-id` headers are **always stripped**. Downstream
   services can trust `x-user-id` because only the gateway sets it.
-- `cart`, `order`, `payment`, `inventory` and `customer` require `x-user-id`;
+- `cart`, `order`, `inventory`, `payment` and `customer` require `x-user-id`;
   the gateway injects it for those routes. Other protected routes simply
   require a valid token.
 
@@ -65,11 +65,11 @@ gateway publishes an aggregated overview at `/api-docs` and `/openapi.json`.
 | `POST /api/v1/auth/register` `/login` `/refresh` `/logout` | identity | public |
 | `GET /api/v1/auth/me` | identity | required |
 | `GET /api/v1/products*`, `GET /api/v1/categories*` | product | public |
-| writes to `/api/v1/products*`, `/api/v1/categories*` | product | required |
+| writes to `/api/v1/products*`, `/api/v1/categories*` | product | admin only |
 | `/api/v1/cart*` | cart | required + `x-user-id` |
 | `/api/v1/orders*` | order | required + `x-user-id` |
-| `/api/v1/payments*` | payment | required + `x-user-id` |
-| `/api/v1/inventory*` | inventory | required + `x-user-id` |
+| `/api/v1/payments*` | payment | admin only + `x-user-id` |
+| `/api/v1/inventory*` | inventory | admin only + `x-user-id` |
 | `/api/v1/customers*` | customer | required + `x-user-id` |
 
 The authoritative list lives in `src/config/routes.ts`.

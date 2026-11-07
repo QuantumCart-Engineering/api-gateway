@@ -145,15 +145,17 @@ export const ROUTE_RULES: readonly RouteRule[] = [
         service: "payment",
         pathPrefix: "/api/v1/payments",
         auth: "required",
+        roles: ["ADMIN"],
         injectUserId: true,
-        description: "Payments"
+        description: "Payment records (admin only; order service calls this internally)"
     },
     {
         service: "inventory",
         pathPrefix: "/api/v1/inventory",
         auth: "required",
+        roles: ["ADMIN"],
         injectUserId: true,
-        description: "Inventory management"
+        description: "Inventory management (admin only)"
     },
     {
         service: "customer",
