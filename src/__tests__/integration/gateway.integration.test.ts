@@ -121,6 +121,77 @@ describe("gateway (integration)", () => {
         );
     });
 
+    it("proxies registration email OTP requests without requiring a token", async () => {
+        const app = createApp(configFor());
+
+        const requestPayload = { email: "user@example.com" };
+        const verifyPayload = {
+            email: "user@example.com",
+            code: "123456"
+        };
+
+        const requestResponse = await request(app)
+            .post("/api/v1/auth/email-otp/registration/request")
+            .send(requestPayload);
+
+        expect(requestResponse.status).toBe(200);
+        expect(requestResponse.body).toMatchObject({
+            ok: true,
+            method: "POST",
+            url: "/api/v1/auth/email-otp/registration/request"
+        });
+        expect(lastRequest(upstream.requests).body).toBe(
+            JSON.stringify(requestPayload)
+        );
+
+        const verifyResponse = await request(app)
+            .post("/api/v1/auth/email-otp/registration/verify")
+            .send(verifyPayload);
+
+        expect(verifyResponse.status).toBe(200);
+        expect(verifyResponse.body).toMatchObject({
+            ok: true,
+            method: "POST",
+            url: "/api/v1/auth/email-otp/registration/verify"
+        });
+        expect(lastRequest(upstream.requests).body).toBe(
+            JSON.stringify(verifyPayload)
+        );
+    });
+
+    it("proxies admin user management only for administrators", async () => {
+        const app = createApp(configFor());
+        const before = upstream.requests.length;
+        const adminToken = signTestToken({
+            userId: "admin-123",
+            role: "ADMIN"
+        });
+
+        const allowed = await request(app)
+            .get("/api/v1/admin/users?page=1&limit=10")
+            .set("Authorization", `Bearer ${adminToken}`);
+
+        expect(allowed.status).toBe(200);
+        expect(lastRequest(upstream.requests).url).toBe(
+            "/api/v1/admin/users?page=1&limit=10"
+        );
+        expect(lastRequest(upstream.requests).headers["x-user-id"]).toBe(
+            "admin-123"
+        );
+
+        const customerToken = signTestToken({
+            userId: "customer-123",
+            role: "CUSTOMER"
+        });
+
+        const denied = await request(app)
+            .get("/api/v1/admin/users")
+            .set("Authorization", `Bearer ${customerToken}`);
+
+        expect(denied.status).toBe(403);
+        expect(upstream.requests).toHaveLength(before + 1);
+    });
+
     it("preserves the query string on a proxied public GET", async () => {
         const app = createApp(configFor());
 

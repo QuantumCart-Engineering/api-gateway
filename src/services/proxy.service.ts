@@ -9,6 +9,7 @@ import {
 } from "../constants/http";
 import {
     isReservedGatewayPath,
+    isSystemAdminPath,
     resolveRouteRule
 } from "../config/routes";
 import { SERVICE_NAMES } from "../config/services";
@@ -174,7 +175,7 @@ export const createProxyDispatcher = (
         res: Response,
         next: NextFunction
     ): void => {
-        if (isReservedGatewayPath(req.path)) {
+        if (isReservedGatewayPath(req.path) || isSystemAdminPath(req.path)) {
             next();
             return;
         }

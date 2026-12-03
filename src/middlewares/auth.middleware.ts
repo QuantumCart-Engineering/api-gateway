@@ -4,11 +4,14 @@ import {
     AUTH_SCHEME,
     USER_ID_HEADER
 } from "../constants/http";
-import { resolveRouteRule } from "../config/routes";
+import {
+    isSystemAdminPath,
+    resolveRouteRule
+} from "../config/routes";
 import { AppError } from "../utils/app-error";
 import { verifyAccessToken } from "../utils/jwt";
 
-import type { GatewayConfig } from "../types/gateway";
+import type { GatewayConfig, ResolvedRouteRule } from "../types/gateway";
 
 /**
  * Builds the authentication/authorization middleware.
@@ -38,7 +41,14 @@ export const createAuthMiddleware = (
         // Never trust a client supplied identity header.
         delete req.headers[USER_ID_HEADER];
 
-        const route = resolveRouteRule(req.method, req.path);
+        const route = isSystemAdminPath(req.path)
+            ? ({
+                service: "identity",
+                auth: "required",
+                injectUserId: false,
+                roles: ["ADMIN"]
+            } as ResolvedRouteRule)
+            : resolveRouteRule(req.method, req.path);
 
         if (!route || route.auth === "public") {
             next();

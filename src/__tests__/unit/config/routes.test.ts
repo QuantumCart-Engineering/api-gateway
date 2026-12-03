@@ -21,6 +21,32 @@ describe("config/routes", () => {
             ).toMatchObject({ service: "identity", auth: "required" });
         });
 
+        it("exposes registration email OTP endpoints as public", () => {
+            for (const path of [
+                "/api/v1/auth/email-otp/registration/request",
+                "/api/v1/auth/email-otp/registration/verify"
+            ]) {
+                expect(resolveRouteRule("POST", path)).toMatchObject({
+                    service: "identity",
+                    auth: "public",
+                    injectUserId: false
+                });
+            }
+        });
+
+        it("protects email change OTP endpoints and injects the user id", () => {
+            for (const path of [
+                "/api/v1/auth/email-otp/change/request",
+                "/api/v1/auth/email-otp/change/verify"
+            ]) {
+                expect(resolveRouteRule("POST", path)).toMatchObject({
+                    service: "identity",
+                    auth: "required",
+                    injectUserId: true
+                });
+            }
+        });
+
         it("allows public product reads but protects writes", () => {
             expect(
                 resolveRouteRule("GET", "/api/v1/products")
@@ -138,6 +164,33 @@ describe("config/routes", () => {
             expect(resolveRouteRule("GET", "/nope")).toBeNull();
         });
 
+        it("restricts user management to admins and routes it to identity", () => {
+            for (const path of [
+                "/api/v1/admin/users",
+                "/api/v1/admin/users/user-123",
+                "/api/v1/admin/users/user-123/status"
+            ]) {
+                expect(resolveRouteRule("GET", path)).toMatchObject({
+                    service: "identity",
+                    auth: "required",
+                    roles: ["ADMIN"],
+                    injectUserId: true
+                });
+                expect(resolveRouteRule("PATCH", path)).toMatchObject({
+                    service: "identity",
+                    auth: "required",
+                    roles: ["ADMIN"],
+                    injectUserId: true
+                });
+                expect(resolveRouteRule("DELETE", path)).toMatchObject({
+                    service: "identity",
+                    auth: "required",
+                    roles: ["ADMIN"],
+                    injectUserId: true
+                });
+            }
+        });
+
         it("restricts every reporting endpoint to admins", () => {
             const reportPaths = [
                 "/api/v1/orders/reports/summary",
@@ -167,6 +220,32 @@ describe("config/routes", () => {
                     "/api/v1/products/reports/summary"
                 )?.roles
             ).toEqual(["ADMIN"]);
+        });
+
+        it("restricts order management to admins", () => {
+            for (const path of [
+                "/api/v1/orders/admin",
+                "/api/v1/orders/admin/order-1",
+                "/api/v1/orders/admin/order-1/status",
+                "/api/v1/orders/admin/order-1/delivery-status"
+            ]) {
+                expect(
+                    resolveRouteRule("GET", path)
+                ).toMatchObject({
+                    service: "order",
+                    auth: "required",
+                    roles: ["ADMIN"],
+                    injectUserId: true
+                });
+                expect(
+                    resolveRouteRule("PATCH", path)
+                ).toMatchObject({
+                    service: "order",
+                    auth: "required",
+                    roles: ["ADMIN"],
+                    injectUserId: true
+                });
+            }
         });
 
         it("routes reports to the owning service", () => {
@@ -223,8 +302,12 @@ describe("config/routes", () => {
         it("derives unique prefixes for every service", () => {
             const prefixes = getProxyPrefixesByService();
 
-            expect(prefixes.identity).toContain(
-                "/api/v1/auth/login"
+            expect(prefixes.identity).toEqual(
+                expect.arrayContaining([
+                    "/api/v1/auth/login",
+                    "/api/v1/auth/email-otp/registration",
+                    "/api/v1/auth/email-otp/change"
+                ])
             );
             expect(prefixes.product).toEqual(
                 expect.arrayContaining([
@@ -236,7 +319,8 @@ describe("config/routes", () => {
             expect(prefixes.order).toEqual(
                 expect.arrayContaining([
                     "/api/v1/orders",
-                    "/api/v1/orders/reports"
+                    "/api/v1/orders/reports",
+                    "/api/v1/orders/admin"
                 ])
             );
             expect(prefixes.payment).toEqual(
@@ -254,6 +338,15 @@ describe("config/routes", () => {
                     "/api/v1/customers/reports"
                 ])
             );
+        });
+    });
+
+    describe("isSystemAdminPath", () => {
+        it("reserves admin system monitoring paths", async () => {
+            const { isReservedGatewayPath, isSystemAdminPath } = await import("../../../config/routes");
+            expect(isReservedGatewayPath("/api/v1/admin/system/health")).toBe(true);
+            expect(isSystemAdminPath("/api/v1/admin/system/health")).toBe(true);
+            expect(isSystemAdminPath("/api/v1/admin/system")).toBe(true);
         });
     });
 });

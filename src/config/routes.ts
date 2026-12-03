@@ -35,6 +35,14 @@ export const ROUTE_RULES: readonly RouteRule[] = [
         description: "Order analytics reports (admin only)"
     },
     {
+        service: "order",
+        pathPrefix: "/api/v1/orders/admin",
+        auth: "required",
+        roles: ["ADMIN"],
+        injectUserId: true,
+        description: "Order management (admin only)"
+    },
+    {
         service: "payment",
         pathPrefix: "/api/v1/payments/reports",
         auth: "required",
@@ -56,6 +64,14 @@ export const ROUTE_RULES: readonly RouteRule[] = [
         auth: "required",
         roles: ["ADMIN"],
         description: "Product catalogue reports (admin only)"
+    },
+    {
+        service: "identity",
+        pathPrefix: "/api/v1/admin/users",
+        auth: "required",
+        roles: ["ADMIN"],
+        injectUserId: true,
+        description: "User management (admin only)"
     },
 
     // ------------------------------------------------------------------
@@ -84,6 +100,19 @@ export const ROUTE_RULES: readonly RouteRule[] = [
         pathPrefix: "/api/v1/auth/logout",
         auth: "public",
         description: "Revoke a refresh token"
+    },
+    {
+        service: "identity",
+        pathPrefix: "/api/v1/auth/email-otp/registration",
+        auth: "public",
+        description: "Request and verify email OTPs for registration"
+    },
+    {
+        service: "identity",
+        pathPrefix: "/api/v1/auth/email-otp/change",
+        auth: "required",
+        injectUserId: true,
+        description: "Request and verify email OTPs for email changes"
     },
     {
         service: "identity",
@@ -245,6 +274,11 @@ export const resolveRouteRule = (
 };
 
 /**
+ * Gateway-local admin system monitoring endpoint prefix.
+ */
+export const SYSTEM_ADMIN_PREFIX = "/api/v1/admin/system";
+
+/**
  * Whether the gateway itself is responsible for a path (health checks,
  * readiness, docs) rather than forwarding it to a downstream service.
  */
@@ -252,8 +286,18 @@ export const RESERVED_GATEWAY_PREFIXES: readonly string[] = [
     "/health",
     "/ready",
     "/api-docs",
-    "/openapi.json"
+    "/openapi.json",
+    SYSTEM_ADMIN_PREFIX
 ];
+
+export const isSystemAdminPath = (path: string): boolean => {
+    const normalized = normalizePath(path);
+
+    return (
+        normalized === SYSTEM_ADMIN_PREFIX ||
+        normalized.startsWith(`${SYSTEM_ADMIN_PREFIX}/`)
+    );
+};
 
 export const isReservedGatewayPath = (path: string): boolean => {
     const normalized = normalizePath(path);
