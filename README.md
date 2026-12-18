@@ -167,20 +167,6 @@ upstream servers, so no database or other services are required.
 
 ---
 
-## Docker
-
-```bash
-# Create the shared network once (other services use it too)
-docker network create quantumcart-network
-
-JWT_SECRET=... docker compose up --build
-```
-
-The image is multi-stage and runs as the non-root `node` user with a
-`/health` based `HEALTHCHECK`.
-
----
-
 ## Project layout
 
 ```
