@@ -15,7 +15,8 @@ export const TEST_SERVICE_PORTS: Record<ServiceName, number> = {
     order: 18004,
     inventory: 18005,
     payment: 18006,
-    customer: 18007
+    customer: 18007,
+    notification: 18008
 };
 
 export const testServiceUrls = (

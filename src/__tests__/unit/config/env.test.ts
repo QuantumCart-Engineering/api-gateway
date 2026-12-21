@@ -14,7 +14,8 @@ const baseEnv = (): NodeJS.ProcessEnv => ({
     ORDER_SERVICE_URL: "http://order:8004",
     INVENTORY_SERVICE_URL: "http://inventory:8005",
     PAYMENT_SERVICE_URL: "http://payment:8006",
-    CUSTOMER_SERVICE_URL: "http://customer:8007"
+    CUSTOMER_SERVICE_URL: "http://customer:8007",
+    NOTIFICATION_SERVICE_URL: "http://notification:8010"
 });
 
 describe("config/env", () => {
@@ -32,6 +33,10 @@ describe("config/env", () => {
             "http://cart:8003"
         );
         expect(config.services.cart.healthPath).toBe("/health");
+        expect(config.services.notification.baseUrl).toBe(
+            "http://notification:8010"
+        );
+        expect(config.services.notification.healthPath).toBe("/health");
     });
 
     it("throws when JWT_SECRET is missing", () => {

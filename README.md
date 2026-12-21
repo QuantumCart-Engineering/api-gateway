@@ -117,6 +117,7 @@ Upstream transport failures are translated:
 | `INVENTORY_SERVICE_URL` | yes | – | inventory-service base URL |
 | `PAYMENT_SERVICE_URL` | yes | – | payment-service base URL |
 | `CUSTOMER_SERVICE_URL` | yes | – | customer-service base URL |
+| `NOTIFICATION_SERVICE_URL` | yes | – | notification-service base URL |
 | `JWT_SECRET` | yes | – | Must match identity-service |
 | `JWT_ALGORITHM` | no | `HS256` | Only HS256 is supported |
 | `PROXY_TIMEOUT_MS` | no | `30000` | Upstream request timeout |

@@ -19,7 +19,8 @@ export const SERVICE_NAMES: readonly ServiceName[] = [
     "order",
     "inventory",
     "payment",
-    "customer"
+    "customer",
+    "notification"
 ];
 
 /**
@@ -32,7 +33,8 @@ export const SERVICE_URL_ENV: Record<ServiceName, string> = {
     order: "ORDER_SERVICE_URL",
     inventory: "INVENTORY_SERVICE_URL",
     payment: "PAYMENT_SERVICE_URL",
-    customer: "CUSTOMER_SERVICE_URL"
+    customer: "CUSTOMER_SERVICE_URL",
+    notification: "NOTIFICATION_SERVICE_URL"
 };
 
 /**
@@ -46,7 +48,8 @@ export const SERVICE_HEALTH_PATH: Record<ServiceName, string> = {
     order: DEFAULT_SERVICE_HEALTH_PATH,
     inventory: DEFAULT_SERVICE_HEALTH_PATH,
     payment: DEFAULT_SERVICE_HEALTH_PATH,
-    customer: DEFAULT_SERVICE_HEALTH_PATH
+    customer: DEFAULT_SERVICE_HEALTH_PATH,
+    notification: DEFAULT_SERVICE_HEALTH_PATH
 };
 
 export const buildServiceTargets = (

@@ -37,7 +37,16 @@ describe("system monitoring (integration)", () => {
     expect(res.status).toBe(200);
     expect(res.body.success).toBe(true);
     expect(res.body.data.gateway.status).toBe("healthy");
-    expect(res.body.data.overview.totalServices).toBe(7);
+    expect(res.body.data.overview.totalServices).toBe(8);
+    expect(res.body.data.services).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          name: "notification",
+          displayName: "Notification Service",
+          healthPath: "/health",
+        }),
+      ])
+    );
     expect(res.body.data.downstreamChecksPerformed).toBe(true);
   });
 });

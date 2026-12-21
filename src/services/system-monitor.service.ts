@@ -72,6 +72,7 @@ const DISPLAY_NAMES: Record<ServiceName, string> = {
   inventory: "Inventory Service",
   payment: "Payment Service",
   customer: "Customer Service",
+  notification: "Notification Service",
 };
 
 const updateObservation = (

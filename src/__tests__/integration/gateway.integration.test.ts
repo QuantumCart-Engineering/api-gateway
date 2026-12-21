@@ -93,7 +93,8 @@ describe("gateway (integration)", () => {
                 order: `http://127.0.0.1:${upstream.port}`,
                 inventory: `http://127.0.0.1:${upstream.port}`,
                 payment: `http://127.0.0.1:${upstream.port}`,
-                customer: `http://127.0.0.1:${upstream.port}`
+                customer: `http://127.0.0.1:${upstream.port}`,
+                notification: `http://127.0.0.1:${upstream.port}`
             }
         });
 
@@ -476,7 +477,7 @@ describe("gateway (integration)", () => {
 
         expect(response.status).toBe(200);
         expect(response.body.status).toBe("ready");
-        expect(response.body.dependencies).toHaveLength(7);
+        expect(response.body.dependencies).toHaveLength(8);
         expect(
             response.body.dependencies.every(
                 (dependency: { status: string }) =>
@@ -497,7 +498,8 @@ describe("gateway (integration)", () => {
                     order: `http://127.0.0.1:${port}`,
                     inventory: `http://127.0.0.1:${port}`,
                     payment: `http://127.0.0.1:${port}`,
-                    customer: `http://127.0.0.1:${port}`
+                    customer: `http://127.0.0.1:${port}`,
+                    notification: `http://127.0.0.1:${port}`
                 }
             })
         );

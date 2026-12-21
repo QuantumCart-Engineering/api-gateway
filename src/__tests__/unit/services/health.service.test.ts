@@ -23,9 +23,13 @@ describe("services/health", () => {
             createTestConfig()
         );
 
-        expect(results).toHaveLength(7);
+        expect(results).toHaveLength(8);
         expect(results.every((r) => r.status === "up")).toBe(true);
-        expect(fetchMock).toHaveBeenCalledTimes(7);
+        expect(fetchMock).toHaveBeenCalledTimes(8);
+        expect(results.find((r) => r.service === "notification")).toMatchObject({
+            status: "up",
+            statusCode: 200
+        });
     });
 
     it("marks a dependency down when it returns an error status", async () => {

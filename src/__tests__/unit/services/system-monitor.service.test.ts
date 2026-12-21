@@ -20,8 +20,8 @@ describe("services/system-monitor", () => {
     expect(report.gateway.status).toBe("healthy");
     expect(report.gateway.availability).toBe("active");
     expect(report.downstreamChecksPerformed).toBe(true);
-    expect(report.overview.totalServices).toBe(7);
-    expect(report.overview.healthyServices).toBe(7);
+    expect(report.overview.totalServices).toBe(8);
+    expect(report.overview.healthyServices).toBe(8);
     expect(report.overview.unhealthyServices).toBe(0);
     expect(report.overview.inactiveServices).toBe(0);
     expect(report.services.every((s) => s.status === "healthy")).toBe(true);
@@ -30,6 +30,58 @@ describe("services/system-monitor", () => {
     // A successful check may expose its HTTP status and latency.
     expect(report.services.every((s) => s.statusCode === 200)).toBe(true);
     expect(report.services.every((s) => typeof s.responseTimeMs === "number")).toBe(true);
+    expect(report.services.find((s) => s.name === "notification")).toMatchObject({
+      displayName: "Notification Service",
+      status: "healthy",
+      availability: "active",
+      healthPath: "/health",
+      statusCode: 200,
+    });
+  });
+
+  it("tracks Notification Service as stopped and started across health checks", async () => {
+    let notificationRunning = false;
+    jest.spyOn(global, "fetch").mockImplementation(async (input) => {
+      const url = String(input);
+      if (url !== "http://127.0.0.1:18008/health") {
+        return jsonResponse(200) as Response;
+      }
+      if (!notificationRunning) throw new Error("connect ECONNREFUSED");
+      return jsonResponse(200) as Response;
+    });
+
+    const config = createTestConfig();
+    const stopped = await getSystemHealthReport(config);
+    const stoppedService = stopped.services.find((s) => s.name === "notification");
+
+    expect(stopped.overview.totalServices).toBe(8);
+    expect(stopped.overview.unhealthyServices).toBe(1);
+    expect(stopped.overview.inactiveServices).toBe(1);
+    expect(stoppedService).toMatchObject({
+      displayName: "Notification Service",
+      status: "unhealthy",
+      availability: "inactive",
+      healthPath: "/health",
+      baseUrlConfigured: true,
+      responseTimeMs: null,
+      statusCode: null,
+    });
+    expect(stoppedService?.lastCheckedAt).toBe(stopped.checkedAt);
+
+    notificationRunning = true;
+    const started = await getSystemHealthReport(config);
+    const startedService = started.services.find((s) => s.name === "notification");
+
+    expect(started.overview.healthyServices).toBe(8);
+    expect(started.overview.unhealthyServices).toBe(0);
+    expect(started.overview.inactiveServices).toBe(0);
+    expect(startedService).toMatchObject({
+      status: "healthy",
+      availability: "active",
+      statusCode: 200,
+    });
+    expect(typeof startedService?.responseTimeMs).toBe("number");
+    expect(startedService?.lastCheckedAt).toBe(started.checkedAt);
   });
 
   it("marks failing downstream as unhealthy and tracks error observation", async () => {
