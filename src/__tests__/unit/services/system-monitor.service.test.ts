@@ -20,8 +20,8 @@ describe("services/system-monitor", () => {
     expect(report.gateway.status).toBe("healthy");
     expect(report.gateway.availability).toBe("active");
     expect(report.downstreamChecksPerformed).toBe(true);
-    expect(report.overview.totalServices).toBe(8);
-    expect(report.overview.healthyServices).toBe(8);
+    expect(report.overview.totalServices).toBe(9);
+    expect(report.overview.healthyServices).toBe(9);
     expect(report.overview.unhealthyServices).toBe(0);
     expect(report.overview.inactiveServices).toBe(0);
     expect(report.services.every((s) => s.status === "healthy")).toBe(true);
@@ -54,7 +54,7 @@ describe("services/system-monitor", () => {
     const stopped = await getSystemHealthReport(config);
     const stoppedService = stopped.services.find((s) => s.name === "notification");
 
-    expect(stopped.overview.totalServices).toBe(8);
+    expect(stopped.overview.totalServices).toBe(9);
     expect(stopped.overview.unhealthyServices).toBe(1);
     expect(stopped.overview.inactiveServices).toBe(1);
     expect(stoppedService).toMatchObject({
@@ -72,7 +72,7 @@ describe("services/system-monitor", () => {
     const started = await getSystemHealthReport(config);
     const startedService = started.services.find((s) => s.name === "notification");
 
-    expect(started.overview.healthyServices).toBe(8);
+    expect(started.overview.healthyServices).toBe(9);
     expect(started.overview.unhealthyServices).toBe(0);
     expect(started.overview.inactiveServices).toBe(0);
     expect(startedService).toMatchObject({

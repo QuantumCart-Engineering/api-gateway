@@ -73,6 +73,7 @@ const DISPLAY_NAMES: Record<ServiceName, string> = {
   payment: "Payment Service",
   customer: "Customer Service",
   notification: "Notification Service",
+  recommendation: "Recommendation Service",
 };
 
 const updateObservation = (

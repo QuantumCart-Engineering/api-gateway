@@ -154,6 +154,30 @@ export const ROUTE_RULES: readonly RouteRule[] = [
     },
 
     // ------------------------------------------------------------------
+    // Recommendations (public read/tracking; admin summary protected)
+    // ------------------------------------------------------------------
+    {
+        service: "recommendation",
+        pathPrefix: "/api/v1/recommendations/admin",
+        auth: "required",
+        roles: ["ADMIN"],
+        description: "Recommendation analytics (admin only)"
+    },
+    {
+        service: "recommendation",
+        pathPrefix: "/api/v1/recommendations/me",
+        auth: "required",
+        injectUserId: true,
+        description: "Personalized recommendations for authenticated user"
+    },
+    {
+        service: "recommendation",
+        pathPrefix: "/api/v1/recommendations",
+        auth: "public",
+        description: "Product recommendations and tracking"
+    },
+
+    // ------------------------------------------------------------------
     // User owned / protected resources
     // ------------------------------------------------------------------
     {

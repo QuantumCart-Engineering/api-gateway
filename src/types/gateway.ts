@@ -6,7 +6,8 @@ export type ServiceName =
     | "inventory"
     | "payment"
     | "customer"
-    | "notification";
+    | "notification"
+    | "recommendation";
 
 export type AuthPolicy = "public" | "required";
 

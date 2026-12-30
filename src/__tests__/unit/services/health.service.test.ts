@@ -23,9 +23,9 @@ describe("services/health", () => {
             createTestConfig()
         );
 
-        expect(results).toHaveLength(8);
+        expect(results).toHaveLength(9);
         expect(results.every((r) => r.status === "up")).toBe(true);
-        expect(fetchMock).toHaveBeenCalledTimes(8);
+        expect(fetchMock).toHaveBeenCalledTimes(9);
         expect(results.find((r) => r.service === "notification")).toMatchObject({
             status: "up",
             statusCode: 200
